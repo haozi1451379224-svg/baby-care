@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#f7f2ea" />
+<link rel="manifest" href="manifest.json" />
+<title>宝宝一日照护记录</title>
+
+<style>
+:root{
+  --bg:#f7f2ea;
+  --bg2:#fffaf2;
+  --card:#ffffff;
+  --text:#232323;
+  --muted:#8a7b6b;
+  --line:#efe4d6;
+  --brand:#8b6a4f;
+  --brand-dark:#4a382b;
+  --milk:#fff0d7;
+  --milk-main:#f4a23a;
+  --sleep:#e5f2ff;
+  --sleep-main:#4d91d8;
+  --wake:#e6f7e9;
+  --wake-main:#42a45b;
+  --danger:#c95a5a;
+  --shadow:0 14px 40px rgba(86, 59, 35, .10);
+}
+
+*{ box-sizing:border-box; }
+
+html,body{
+  margin:0;
+  min-height:100%;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  background:
+    radial-gradient(circle at 20% 0%, #fff6df 0, transparent 32%),
+    radial-gradient(circle at 85% 12%, #e8f3ff 0, transparent 28%),
+    var(--bg);
+  color:var(--text);
+}
+
+button,input,textarea{
+  font-family:inherit;
+}
+
+.app{
+  width:100%;
+  max-width:480px;
+  min-height:100vh;
+  margin:0 auto;
+  padding:0 16px calc(90px + env(safe-area-inset-bottom));
+}
+
+.appbar{
+  position:sticky;
+  top:0;
+  z-index:5;
+  padding:14px 0 10px;
+  backdrop-filter:blur(16px);
+  background:linear-gradient(180deg, rgba(247,242,234,.96), rgba(247,242,234,.72));
+}
+
+.appbar-inner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.brand-block{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.avatar{
+  width:44px;
+  height:44px;
+  border-radius:16px;
+  background:linear-gradient(145deg,#ffe3b6,#fff7e8);
+  box-shadow:0 8px 18px rgba(157, 104, 40, .18);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:24px;
+}
+
+.app-title{
+  margin:0;
+  font-size:21px;
+  line-height:1.15;
+  font-weight:900;
+  letter-spacing:-.3px;
+}
+
+.app-date{
+  margin-top:4px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+.icon-btn{
+  width:44px;
+  height:44px;
+  border:0;
+  border-radius:16px;
+  background:rgba(255,255,255,.76);
+  color:var(--brand-dark);
+  font-size:20px;
+  font-weight:900;
+  box-shadow:0 8px 20px rgba(86,59,35,.08);
+}
+
+.hero{
+  margin-top:12px;
+  padding:18px;
+  border-radius:28px;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.96), rgba(255,250,242,.92));
+  box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,.72);
+}
+
+.status-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+}
+
+.status-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 10px;
+  border-radius:999px;
+  background:#f3eadf;
+  color:#76553a;
+  font-size:13px;
+  font-weight:800;
+}
+
+.status-title{
+  margin:12px 0 8px;
+  font-size:29px;
+  line-height:1.15;
+  font-weight:950;
+  letter-spacing:-.8px;
+}
+
+.status-desc{
+  color:var(--muted);
+  font-size:15px;
+  line-height:1.6;
+}
+
+.sleeping .status-kicker{
+  background:var(--sleep);
+  color:#2d6ea9;
+}
+
+.sleeping .status-title{
+  color:#256da9;
+}
+
+.hero-emoji{
+  width:66px;
+  height:66px;
+  min-width:66px;
+  border-radius:24px;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:36px;
+  box-shadow:0 10px 24px rgba(86,59,35,.08);
+}
+
+.stats-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:14px 0;
+}
+
+.stat-card{
+  padding:15px;
+  border-radius:22px;
+  background:rgba(255,255,255,.82);
+  box-shadow:0 10px 24px rgba(86,59,35,.07);
+  border:1px solid rgba(255,255,255,.7);
+}
+
+.stat-top{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:800;
+}
+
+.stat-icon{
+  width:28px;
+  height:28px;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.stat-icon.milk{ background:var(--milk); color:var(--milk-main); }
+.stat-icon.sleep{ background:var(--sleep); color:var(--sleep-main); }
+
+.stat-value{
+  margin-top:10px;
+  font-size:21px;
+  font-weight:950;
+  letter-spacing:-.4px;
+}
+
+.section{
+  margin-top:18px;
+}
+
+.section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+}
+
+.section-title{
+  font-size:18px;
+  font-weight:950;
+  letter-spacing:-.3px;
+}
+
+.light-btn{
+  width:auto;
+  min-height:34px;
+  padding:8px 11px;
+  border:0;
+  border-radius:12px;
+  background:rgba(255,255,255,.7);
+  color:#7c6552;
+  font-size:13px;
+  font-weight:850;
+}
+
+.action-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.action-card{
+  position:relative;
+  overflow:hidden;
+  min-height:112px;
+  padding:16px;
+  border:0;
+  border-radius:26px;
+  text-align:left;
+  box-shadow:0 12px 28px rgba(86,59,35,.09);
+}
+
+.action-card.full{
+  grid-column:1 / -1;
+  min-height:92px;
+}
+
+.action-card:active{
+  transform:scale(.985);
+}
+
+.action-card .big{
+  font-size:34px;
+  margin-bottom:8px;
+}
+
+.action-card .name{
+  font-size:21px;
+  font-weight:950;
+}
+
+.action-card .hint{
+  margin-top:5px;
+  font-size:13px;
+  font-weight:700;
+  opacity:.7;
+}
+
+.action-card.feed{
+  background:linear-gradient(145deg,#fff5e7,#ffe2ad);
+  color:#945412;
+}
+
+.action-card.sleep{
+  background:linear-gradient(145deg,#eef7ff,#cfe8ff);
+  color:#24669f;
+}
+
+.action-card.wake{
+  background:linear-gradient(145deg,#effced,#c8f1d0);
+  color:#267541;
+}
+
+.summary-card{
+  margin-top:12px;
+  width:100%;
+  padding:18px;
+  border:0;
+  border-radius:24px;
+  background:linear-gradient(135deg,#4a382b,#7b5b43);
+  color:#fff;
+  box-shadow:0 14px 30px rgba(74,56,43,.22);
+  text-align:left;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.summary-card .left{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+
+.summary-card .main{
+  font-size:21px;
+  font-weight:950;
+}
+
+.summary-card .sub{
+  font-size:13px;
+  opacity:.75;
+}
+
+.summary-card .arrow{
+  font-size:28px;
+  opacity:.8;
+}
+
+.timeline{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.empty{
+  padding:28px 16px;
+  border-radius:24px;
+  background:rgba(255,255,255,.62);
+  text-align:center;
+  color:var(--muted);
+  font-size:15px;
+  line-height:1.6;
+}
+
+.record{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:13px;
+  border-radius:22px;
+  background:rgba(255,255,255,.86);
+  box-shadow:0 8px 22px rgba(86,59,35,.06);
+  border:1px solid rgba(255,255,255,.7);
+}
+
+.record-badge{
+  width:42px;
+  height:42px;
+  min-width:42px;
+  border-radius:15px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+}
+
+.record-badge.feed{ background:var(--milk); }
+.record-badge.sleep{ background:var(--sleep); }
+.record-badge.wake{ background:var(--wake); }
+
+.record-main{
+  flex:1;
+  min-width:0;
+}
+
+.record-title{
+  font-size:16px;
+  font-weight:950;
+  line-height:1.35;
+}
+
+.record-sub{
+  margin-top:4px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+.delete-btn{
+  width:auto;
+  min-width:48px;
+  padding:8px 10px;
+  border:0;
+  border-radius:12px;
+  background:#fff0f0;
+  color:var(--danger);
+  font-size:13px;
+  font-weight:850;
+}
+
+.modal-mask{
+  position:fixed;
+  inset:0;
+  background:rgba(32,24,18,.38);
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  z-index:20;
+}
+
+.modal{
+  width:100%;
+  max-width:480px;
+  max-height:88vh;
+  overflow:auto;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius:30px 30px 0 0;
+  background:#fffaf4;
+  box-shadow:0 -20px 50px rgba(0,0,0,.14);
+}
+
+.modal-handle{
+  width:42px;
+  height:5px;
+  border-radius:99px;
+  background:#dfd2c1;
+  margin:0 auto 16px;
+}
+
+.modal h2{
+  margin:0 0 6px;
+  font-size:23px;
+  font-weight:950;
+}
+
+.modal-desc{
+  margin:0 0 14px;
+  color:var(--muted);
+  font-size:14px;
+}
+
+.amount-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:9px;
+  margin:12px 0 14px;
+}
+
+.amount{
+  min-height:54px;
+  padding:12px 6px;
+  border:2px solid transparent;
+  border-radius:17px;
+  background:#fff2df;
+  color:#9a5a16;
+  font-size:17px;
+  font-weight:950;
+}
+
+.amount.selected{
+  border-color:#e39d43;
+  background:#ffe2b3;
+  box-shadow:0 8px 18px rgba(227,157,67,.18);
+}
+
+.form-label{
+  display:block;
+  margin:12px 0 7px;
+  color:#604d3d;
+  font-size:14px;
+  font-weight:900;
+}
+
+.input{
+  width:100%;
+  min-height:56px;
+  padding:14px 15px;
+  border:1px solid #eadcc8;
+  border-radius:18px;
+  background:#fff;
+  color:var(--text);
+  font-size:18px;
+  outline:none;
+}
+
+.input:focus,
+textarea:focus{
+  border-color:#c59a6a;
+  box-shadow:0 0 0 4px rgba(197,154,106,.14);
+}
+
+.modal-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:14px;
+}
+
+.modal-btn{
+  min-height:58px;
+  padding:14px 12px;
+  border:0;
+  border-radius:18px;
+  font-size:18px;
+  font-weight:950;
+}
+
+.secondary{
+  background:#efe7dc;
+  color:#685240;
+}
+
+.confirm{
+  background:var(--brand-dark);
+  color:#fff;
+}
+
+.danger{
+  background:#fde8e8;
+  color:#b24747;
+}
+
+textarea{
+  width:100%;
+  min-height:310px;
+  padding:14px;
+  border:1px solid #eadcc8;
+  border-radius:18px;
+  background:#fff;
+  color:var(--text);
+  font-size:16px;
+  line-height:1.65;
+  resize:vertical;
+  outline:none;
+}
+
+.note-area.small{
+  min-height:82px;
+  margin:0 0 8px;
+  font-size:16px;
+}
+
+.setting-note{
+  margin:12px 0;
+  padding:13px;
+  border-radius:18px;
+  background:#f5efe6;
+  color:#6f5a48;
+  font-size:14px;
+  line-height:1.65;
+}
+
+.hidden-file{
+  display:none;
+}
+
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(22px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  z-index:40;
+  display:none;
+  padding:12px 16px;
+  border-radius:999px;
+  background:#2b2621;
+  color:#fff;
+  box-shadow:0 10px 28px rgba(0,0,0,.2);
+  font-size:14px;
+  font-weight:800;
+  white-space:nowrap;
+}
+
+.safe-tip{
+  position:fixed;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  z-index:4;
+  width:100%;
+  max-width:480px;
+  padding:9px 16px calc(9px + env(safe-area-inset-bottom));
+  background:rgba(255,250,244,.88);
+  backdrop-filter:blur(16px);
+  border-top:1px solid rgba(239,228,214,.85);
+  color:#927e6b;
+  font-size:12px;
+  text-align:center;
+}
+
+@media (max-width:360px){
+  .app{ padding-left:12px; padding-right:12px; }
+  .status-title{ font-size:26px; }
+  .action-card .name{ font-size:19px; }
+  .amount{ font-size:15px; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand-block">
+        <div class="avatar">👶</div>
+        <div>
+          <h1 class="app-title" id="appTitle">宝宝记录</h1>
+          <div class="app-date" id="todayText"></div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="openSettings()" aria-label="设置">⚙️</button>
+    </div>
+  </header>
+
+  <section class="hero" id="heroCard">
+    <div class="status-row">
+      <div>
+        <div class="status-kicker" id="statusKicker">今日状态</div>
+        <div class="status-title" id="statusMain">😊 醒着</div>
+        <div class="status-desc" id="statusSub">今天还没有记录</div>
+      </div>
+      <div class="hero-emoji" id="heroEmoji">😊</div>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-icon milk">🍼</span>
+        <span>今日喂养</span>
+      </div>
+      <div class="stat-value" id="feedStat">0次 / 0ml</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-icon sleep">😴</span>
+        <span>今日睡眠</span>
+      </div>
+      <div class="stat-value" id="sleepStat">0次 / 0分钟</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title">快速记录</div>
+    </div>
+
+    <div class="action-grid">
+      <button class="action-card feed" onclick="openFeedModal()">
+        <div class="big">🍼🥣</div>
+        <div class="name">喂养记录</div>
+        <div class="hint">喝奶、辅食、备注一起记</div>
+      </button>
+
+      <button class="action-card sleep" onclick="startSleep()">
+        <div class="big">😴</div>
+        <div class="name">睡着了</div>
+        <div class="hint">开始记录睡眠</div>
+      </button>
+
+      <button class="action-card wake full" onclick="wakeUp()">
+        <div class="big">😊</div>
+        <div class="name">醒来了</div>
+        <div class="hint">自动计算睡了多久</div>
+      </button>
+    </div>
+
+    <button class="summary-card" onclick="openSummary()">
+      <span class="left">
+        <span class="main">生成今日汇报</span>
+        <span class="sub">奶量、辅食、睡眠一起汇总</span>
+      </span>
+      <span class="arrow">›</span>
+    </button>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-title">今日时间线</div>
+      <button class="light-btn" onclick="clearToday()">清空今日</button>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+</div>
+
+<div class="safe-tip">数据保存在本机浏览器里，建议定期在设置中导出备份</div>
+
+<!-- 喂养弹窗 -->
+<div class="modal-mask" id="feedModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>记录喂养</h2>
+    <p class="modal-desc">喝奶和辅食可以记在同一条里；不确定就写备注。</p>
+
+    <label class="form-label">喝奶量 ml</label>
+    <div class="amount-grid" id="amountGrid"></div>
+    <input class="input" id="amountInput" type="number" inputmode="numeric" value="120" placeholder="没喝奶可以留空，比如120" />
+
+    <label class="form-label">辅食内容</label>
+    <textarea id="foodInput" class="note-area small" placeholder="比如：米粉两勺、南瓜泥几口、蛋黄少量；没吃也可以写：今天没吃辅食"></textarea>
+
+    <label class="form-label">备注</label>
+    <textarea id="feedNoteInput" class="note-area small" placeholder="比如：吃得不错 / 只吃了几口 / 有点抗拒 / 吃完想睡"></textarea>
+
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeFeedModal()">取消</button>
+      <button class="modal-btn confirm" onclick="saveFeed()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 汇报弹窗 -->
+<div class="modal-mask" id="summaryModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>今日汇报</h2>
+    <p class="modal-desc">复制后可以直接粘贴到家庭微信群。</p>
+    <textarea id="summaryText"></textarea>
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeSummary()">关闭</button>
+      <button class="modal-btn confirm" onclick="copySummary()">复制</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-mask" id="settingsModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>设置</h2>
+    <p class="modal-desc">修改宝宝昵称、常用奶量，或导入导出备份。</p>
+
+    <label class="form-label">宝宝昵称</label>
+    <input class="input" id="babyNameInput" placeholder="比如：小宝" />
+
+    <label class="form-label">常用奶量，逗号分隔</label>
+    <input class="input" id="amountsInput" placeholder="比如：30,40,50,60,70,80,90,100,110,120,130,140" />
+
+    <div class="setting-note">
+      <strong>备份提醒：</strong><br>
+      数据存在当前手机浏览器里。换手机、清缓存、换浏览器，数据可能丢失。建议定期导出备份。
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="exportBackup()">导出备份</button>
+      <button class="modal-btn secondary" onclick="triggerImport()">导入备份</button>
+    </div>
+
+    <input class="hidden-file" id="importFile" type="file" accept="application/json,.json" onchange="importBackup(event)" />
+
+    <button class="modal-btn danger" style="margin-top:10px;" onclick="clearAll()">清空全部数据</button>
+
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeSettings()">取消</button>
+      <button class="modal-btn confirm" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已保存</div>
+
+<script>
+const RECORD_KEY = "baby_records_v4_app_ui";
+const SLEEP_KEY = "baby_sleep_start_v4_app_ui";
+const SETTING_KEY = "baby_settings_v4_app_ui";
+const DEFAULT_AMOUNTS = [30,40,50,60,70,80,90,100,110,120,130,140,150,180,210,240];
+
+let records = JSON.parse(localStorage.getItem(RECORD_KEY) || "[]");
+let sleepStart = localStorage.getItem(SLEEP_KEY);
+let settings = JSON.parse(localStorage.getItem(SETTING_KEY) || JSON.stringify({
+  babyName:"宝宝",
+  amounts:DEFAULT_AMOUNTS
+}));
+
+if(!settings.amounts || !Array.isArray(settings.amounts) || settings.amounts.length === 0){
+  settings.amounts = DEFAULT_AMOUNTS.slice();
+  localStorage.setItem(SETTING_KEY, JSON.stringify(settings));
+}
+
+let selectedAmount = settings.amounts.includes(120) ? 120 : (settings.amounts[0] || 120);
+
+function pad(n){ return String(n).padStart(2,"0"); }
+
+function timeText(value){
+  const d = new Date(value);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function dateKey(value){
+  const d = new Date(value);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+
+function todayKey(){
+  return dateKey(new Date());
+}
+
+function minuteText(min){
+  min = Math.max(0, Math.round(min));
+  if(min < 60) return `${min}分钟`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}小时${m}分钟` : `${h}小时`;
+}
+
+function save(){
+  localStorage.setItem(RECORD_KEY, JSON.stringify(records));
+}
+
+function saveSettingStore(){
+  localStorage.setItem(SETTING_KEY, JSON.stringify(settings));
+}
+
+function toast(text){
+  const el = document.getElementById("toast");
+  el.innerText = text;
+  el.style.display = "block";
+  setTimeout(()=>{ el.style.display = "none"; }, 1600);
+}
+
+function todayRecords(){
+  const key = todayKey();
+  return records.filter(r=>{
+    if(r.type === "sleep") return dateKey(r.start) === key || dateKey(r.end) === key;
+    return dateKey(r.time) === key;
+  });
+}
+
+function getStats(){
+  const list = todayRecords();
+  const feeds = list.filter(r=>r.type === "feed");
+  const sleeps = list.filter(r=>r.type === "sleep");
+
+  const totalMilk = feeds.reduce((sum,r)=>sum + Number(r.amount || 0),0);
+  const totalSleep = sleeps.reduce((sum,r)=>sum + Number(r.duration || 0),0);
+  const longestSleep = sleeps.length ? sleeps.reduce((a,b)=>a.duration >= b.duration ? a : b) : null;
+  const lastFeed = feeds.length ? feeds.slice().sort((a,b)=>new Date(b.time)-new Date(a.time))[0] : null;
+
+  return { feeds, sleeps, totalMilk, totalSleep, longestSleep, lastFeed };
+}
+
+function renderAmountButtons(){
+  const grid = document.getElementById("amountGrid");
+  grid.innerHTML = "";
+  settings.amounts.forEach(amount=>{
+    const btn = document.createElement("button");
+    btn.className = "amount" + (Number(amount) === Number(selectedAmount) ? " selected" : "");
+    btn.innerText = `${amount}ml`;
+    btn.onclick = ()=>selectAmount(amount);
+    grid.appendChild(btn);
+  });
+}
+
+function render(){
+  const now = new Date();
+  document.getElementById("appTitle").innerText = `${settings.babyName || "宝宝"}记录`;
+  document.getElementById("todayText").innerText =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+
+  const stats = getStats();
+  document.getElementById("feedStat").innerText = `${stats.feeds.length}次 / ${stats.totalMilk}ml`;
+  document.getElementById("sleepStat").innerText = `${stats.sleeps.length}次 / ${minuteText(stats.totalSleep)}`;
+
+  const hero = document.getElementById("heroCard");
+  const statusKicker = document.getElementById("statusKicker");
+  const statusMain = document.getElementById("statusMain");
+  const statusSub = document.getElementById("statusSub");
+  const heroEmoji = document.getElementById("heroEmoji");
+
+  if(sleepStart){
+    const diff = Math.round((Date.now() - new Date(sleepStart).getTime()) / 60000);
+    hero.classList.add("sleeping");
+    statusKicker.innerText = "正在睡觉";
+    statusMain.innerText = "😴 睡觉中";
+    statusSub.innerText = `从 ${timeText(sleepStart)} 开始睡，已经睡了 ${minuteText(diff)}`;
+    heroEmoji.innerText = "😴";
+  }else{
+    hero.classList.remove("sleeping");
+    statusKicker.innerText = "今日状态";
+    statusMain.innerText = "😊 醒着";
+    heroEmoji.innerText = "😊";
+    if(stats.lastFeed){
+      const lastFeedParts = [];
+      if(Number(stats.lastFeed.amount || 0) > 0) lastFeedParts.push(`${stats.lastFeed.amount}ml`);
+      if(stats.lastFeed.food) lastFeedParts.push(`辅食：${stats.lastFeed.food}`);
+      if(stats.lastFeed.note) lastFeedParts.push(`备注：${stats.lastFeed.note}`);
+      statusSub.innerText = `最近一次喂养：${timeText(stats.lastFeed.time)}，${lastFeedParts.join("｜") || "已记录"}`;
+    }else if(stats.sleeps.length){
+      const lastSleep = stats.sleeps.slice().sort((a,b)=>new Date(b.end)-new Date(a.end))[0];
+      statusSub.innerText = `最近一次睡醒：${timeText(lastSleep.end)}，睡了${minuteText(lastSleep.duration)}`;
+    }else{
+      statusSub.innerText = "今天还没有记录，点击下面按钮开始。";
+    }
+  }
+
+  const timeline = document.getElementById("timeline");
+  timeline.innerHTML = "";
+
+  let list = todayRecords().slice().sort((a,b)=>{
+    const ta = new Date(a.type === "sleep" ? a.end : a.time).getTime();
+    const tb = new Date(b.type === "sleep" ? b.end : b.time).getTime();
+    return tb - ta;
+  });
+
+  if(sleepStart && dateKey(sleepStart) === todayKey()){
+    list.unshift({
+      id:"current_sleep",
+      type:"current_sleep",
+      start:sleepStart
+    });
+  }
+
+  if(list.length === 0){
+    timeline.innerHTML = `<div class="empty">今天还没有记录<br>点击「喂养记录 / 睡着了」开始记录</div>`;
+    return;
+  }
+
+  list.forEach(item=>{
+    const div = document.createElement("div");
+    div.className = "record";
+
+    let badgeClass = "feed";
+    let emoji = "🍼";
+    let title = "";
+    let sub = "";
+
+    if(item.type === "feed"){
+      badgeClass = "feed";
+      emoji = item.food ? "🍼🥣" : "🍼";
+      title = `${timeText(item.time)} 喂养`;
+      const parts = [];
+      if(Number(item.amount || 0) > 0) parts.push(`喝奶 ${item.amount}ml`);
+      if(item.food) parts.push(`辅食：${item.food}`);
+      if(item.note) parts.push(`备注：${item.note}`);
+      sub = parts.length ? parts.join("｜") : "已记录喂养";
+    }else if(item.type === "sleep"){
+      badgeClass = "sleep";
+      emoji = "😴";
+      title = `${timeText(item.start)} - ${timeText(item.end)} 睡眠`;
+      sub = `睡了 ${minuteText(item.duration)}`;
+    }else{
+      badgeClass = "sleep";
+      emoji = "😴";
+      const diff = Math.round((Date.now() - new Date(item.start).getTime()) / 60000);
+      title = `${timeText(item.start)} 开始睡觉`;
+      sub = `正在睡，已睡 ${minuteText(diff)}`;
+    }
+
+    div.innerHTML = `
+      <div class="record-badge ${badgeClass}">${emoji}</div>
+      <div class="record-main">
+        <div class="record-title">${title}</div>
+        <div class="record-sub">${sub}</div>
+      </div>
+    `;
+
+    if(item.id !== "current_sleep"){
+      const del = document.createElement("button");
+      del.className = "delete-btn";
+      del.innerText = "删除";
+      del.onclick = ()=>deleteRecord(item.id);
+      div.appendChild(del);
+    }
+
+    timeline.appendChild(div);
+  });
+}
+
+function openFeedModal(){
+  renderAmountButtons();
+  document.getElementById("feedModal").style.display = "flex";
+  document.getElementById("amountInput").value = selectedAmount;
+  document.getElementById("foodInput").value = "";
+  document.getElementById("feedNoteInput").value = "";
+}
+
+function closeFeedModal(){
+  document.getElementById("feedModal").style.display = "none";
+}
+
+function selectAmount(amount){
+  selectedAmount = amount;
+  document.getElementById("amountInput").value = amount;
+  renderAmountButtons();
+}
+
+function saveFeed(){
+  const amountValue = document.getElementById("amountInput").value.trim();
+  const amount = amountValue ? Number(amountValue) : 0;
+  const food = document.getElementById("foodInput").value.trim();
+  const note = document.getElementById("feedNoteInput").value.trim();
+
+  if(amountValue && (!amount || amount < 0)){
+    alert("请输入正确的奶量");
+    return;
+  }
+
+  if(!amount && !food && !note){
+    alert("请至少填写奶量、辅食或备注其中一项");
+    return;
+  }
+
+  records.push({
+    id: Date.now() + "_" + Math.random().toString(16).slice(2),
+    type: "feed",
+    time: new Date().toISOString(),
+    amount,
+    food,
+    note
+  });
+
+  save();
+  closeFeedModal();
+  render();
+  toast("已记录喂养");
+}
+
+function startSleep(){
+  if(sleepStart){
+    alert("宝宝已经在睡觉中了");
+    return;
+  }
+  sleepStart = new Date().toISOString();
+  localStorage.setItem(SLEEP_KEY, sleepStart);
+  render();
+  toast("已记录开始睡觉");
+}
+
+function wakeUp(){
+  if(!sleepStart){
+    const ok = confirm("还没有记录睡觉开始时间。是否按30分钟前开始睡来补记？");
+    if(!ok) return;
+    sleepStart = new Date(Date.now() - 30*60000).toISOString();
+  }
+
+  const end = new Date();
+  const start = new Date(sleepStart);
+  const duration = Math.max(1, Math.round((end - start) / 60000));
+
+  records.push({
+    id: Date.now() + "_" + Math.random().toString(16).slice(2),
+    type: "sleep",
+    start: start.toISOString(),
+    end: end.toISOString(),
+    duration
+  });
+
+  localStorage.removeItem(SLEEP_KEY);
+  sleepStart = null;
+  save();
+  render();
+  toast("已记录睡醒");
+}
+
+function deleteRecord(id){
+  if(!confirm("确定删除这条记录吗？")) return;
+  records = records.filter(r=>r.id !== id);
+  save();
+  render();
+  toast("已删除");
+}
+
+function clearToday(){
+  if(!confirm("确定清空今天的记录吗？")) return;
+  const key = todayKey();
+  records = records.filter(r=>{
+    if(r.type === "sleep") return dateKey(r.start) !== key && dateKey(r.end) !== key;
+    return dateKey(r.time) !== key;
+  });
+  if(sleepStart && dateKey(sleepStart) === key){
+    localStorage.removeItem(SLEEP_KEY);
+    sleepStart = null;
+  }
+  save();
+  render();
+  toast("今日记录已清空");
+}
+
+function buildSummary(){
+  const stats = getStats();
+  const list = todayRecords().slice().sort((a,b)=>{
+    const ta = new Date(a.type === "sleep" ? a.start : a.time).getTime();
+    const tb = new Date(b.type === "sleep" ? b.start : b.time).getTime();
+    return ta - tb;
+  });
+
+  const now = new Date();
+  const lines = [];
+  lines.push(`${settings.babyName || "宝宝"}今日记录（${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日）`);
+  lines.push("");
+  lines.push(`🍼 喂养：${stats.feeds.length}次，喝奶共${stats.totalMilk}ml`);
+  if(stats.lastFeed){
+    const lastFeedParts = [];
+    if(Number(stats.lastFeed.amount || 0) > 0) lastFeedParts.push(`${stats.lastFeed.amount}ml`);
+    if(stats.lastFeed.food) lastFeedParts.push(`辅食：${stats.lastFeed.food}`);
+    if(stats.lastFeed.note) lastFeedParts.push(`备注：${stats.lastFeed.note}`);
+    lines.push(`最近一次喂养：${timeText(stats.lastFeed.time)}，${lastFeedParts.join("｜") || "已记录"}`);
+  }else{
+    lines.push("最近一次喂养：暂无记录");
+  }
+  const foodRecords = stats.feeds.filter(r=>r.food || r.note);
+  if(foodRecords.length){
+    lines.push("");
+    lines.push(`🥣 辅食/备注：${foodRecords.length}条`);
+    foodRecords.forEach(r=>{
+      const detail = [r.food ? `辅食：${r.food}` : "", r.note ? `备注：${r.note}` : ""].filter(Boolean).join("｜");
+      lines.push(`${timeText(r.time)} ${detail}`);
+    });
+  }
+
+  lines.push("");
+  lines.push(`😴 睡觉：${stats.sleeps.length}次，共${minuteText(stats.totalSleep)}`);
+  if(stats.longestSleep){
+    lines.push(`最长一觉：${timeText(stats.longestSleep.start)}-${timeText(stats.longestSleep.end)}，${minuteText(stats.longestSleep.duration)}`);
+  }else{
+    lines.push("最长一觉：暂无记录");
+  }
+
+  if(sleepStart){
+    const diff = Math.round((Date.now() - new Date(sleepStart).getTime()) / 60000);
+    lines.push(`当前状态：正在睡觉，从${timeText(sleepStart)}开始，已睡${minuteText(diff)}`);
+  }
+
+  lines.push("");
+  lines.push("📍 今日时间线：");
+
+  if(list.length === 0 && !sleepStart){
+    lines.push("暂无记录");
+  }else{
+    list.forEach(r=>{
+      if(r.type === "feed"){
+        const feedParts = [];
+        if(Number(r.amount || 0) > 0) feedParts.push(`喝奶 ${r.amount}ml`);
+        if(r.food) feedParts.push(`辅食：${r.food}`);
+        if(r.note) feedParts.push(`备注：${r.note}`);
+        lines.push(`${timeText(r.time)} 🍼🥣 ${feedParts.join("｜") || "喂养记录"}`);
+      }else if(r.type === "sleep"){
+        lines.push(`${timeText(r.start)}-${timeText(r.end)} 😴 睡觉 ${minuteText(r.duration)}`);
+      }
+    });
+
+    if(sleepStart && dateKey(sleepStart) === todayKey()){
+      lines.push(`${timeText(sleepStart)} 😴 开始睡觉（当前仍在睡）`);
+    }
+  }
+
+  lines.push("");
+  lines.push("备注：");
+
+  return lines.join("\n");
+}
+
+function openSummary(){
+  document.getElementById("summaryText").value = buildSummary();
+  document.getElementById("summaryModal").style.display = "flex";
+}
+
+function closeSummary(){
+  document.getElementById("summaryModal").style.display = "none";
+}
+
+async function copySummary(){
+  const text = document.getElementById("summaryText").value;
+
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("已复制，可以粘贴到微信");
+  }catch(e){
+    const area = document.getElementById("summaryText");
+    area.focus();
+    area.select();
+    document.execCommand("copy");
+    toast("已复制，可以粘贴到微信");
+  }
+}
+
+function openSettings(){
+  document.getElementById("babyNameInput").value = settings.babyName || "宝宝";
+  document.getElementById("amountsInput").value = (settings.amounts || DEFAULT_AMOUNTS).join(",");
+  document.getElementById("settingsModal").style.display = "flex";
+}
+
+function closeSettings(){
+  document.getElementById("settingsModal").style.display = "none";
+}
+
+function saveSettings(){
+  const name = document.getElementById("babyNameInput").value.trim() || "宝宝";
+  const amounts = document.getElementById("amountsInput").value
+    .split(",")
+    .map(v=>Number(v.trim()))
+    .filter(v=>v && v > 0);
+
+  settings.babyName = name;
+  settings.amounts = amounts.length ? amounts : DEFAULT_AMOUNTS.slice();
+  selectedAmount = settings.amounts.includes(120) ? 120 : settings.amounts[0];
+
+  saveSettingStore();
+  closeSettings();
+  render();
+  toast("设置已保存");
+}
+
+function exportBackup(){
+  const backup = {
+    app:"baby-care-record",
+    version:"4.1",
+    exportTime:new Date().toISOString(),
+    settings,
+    records,
+    sleepStart
+  };
+  const blob = new Blob([JSON.stringify(backup,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const now = new Date();
+  a.href = url;
+  a.download = `宝宝照护记录备份-${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast("已导出备份");
+}
+
+function triggerImport(){
+  document.getElementById("importFile").click();
+}
+
+function importBackup(event){
+  const file = event.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      const backup = JSON.parse(reader.result);
+      if(!backup.records || !Array.isArray(backup.records)){
+        alert("备份文件不正确");
+        return;
+      }
+      if(!confirm("导入后会覆盖当前数据，确定继续吗？")) return;
+
+      records = backup.records;
+      settings = backup.settings || settings;
+      sleepStart = backup.sleepStart || null;
+
+      localStorage.setItem(RECORD_KEY, JSON.stringify(records));
+      localStorage.setItem(SETTING_KEY, JSON.stringify(settings));
+      if(sleepStart){
+        localStorage.setItem(SLEEP_KEY, sleepStart);
+      }else{
+        localStorage.removeItem(SLEEP_KEY);
+      }
+
+      closeSettings();
+      render();
+      toast("导入成功");
+    }catch(e){
+      alert("导入失败，请检查文件");
+    }finally{
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearAll(){
+  if(!confirm("确定清空全部记录吗？这个操作不能恢复。")) return;
+  if(!confirm("再次确认：真的要清空全部数据吗？")) return;
+  records = [];
+  sleepStart = null;
+  localStorage.removeItem(RECORD_KEY);
+  localStorage.removeItem(SLEEP_KEY);
+  render();
+  toast("全部数据已清空");
+}
+
+function closeModalWhenClickMask(event){
+  if(event.target.classList.contains("modal-mask")){
+    event.target.style.display = "none";
+  }
+}
+
+document.querySelectorAll(".modal-mask").forEach(mask=>{
+  mask.addEventListener("click", closeModalWhenClickMask);
+});
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+
+render();
+setInterval(render, 60000);
+</script>
+</body>
+</html>
