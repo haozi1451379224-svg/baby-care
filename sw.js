@@ -1,4 +1,4 @@
-const CACHE_NAME = "baby-care-record-v4-1-feeding-food";
+const CACHE_NAME = "baby-care-record-v4-2-sleep-backfill";
 const ASSETS = [
   "./",
   "./index.html",

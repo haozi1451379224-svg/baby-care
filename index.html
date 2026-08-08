@@ -480,6 +480,37 @@ button,input,textarea{
   box-shadow:0 8px 18px rgba(227,157,67,.18);
 }
 
+.sleep-quick-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:12px 0 14px;
+}
+
+.sleep-quick{
+  min-height:58px;
+  padding:12px 10px;
+  border:2px solid transparent;
+  border-radius:18px;
+  background:#edf6ff;
+  color:#2b6fa8;
+  font-size:17px;
+  font-weight:950;
+}
+
+.sleep-quick.selected{
+  border-color:#5b9bdc;
+  background:#d9edff;
+  box-shadow:0 8px 18px rgba(91,155,220,.18);
+}
+
+.time-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+
 .form-label{
   display:block;
   margin:12px 0 7px;
@@ -678,7 +709,7 @@ textarea{
       <button class="action-card wake full" onclick="wakeUp()">
         <div class="big">😊</div>
         <div class="name">醒来了</div>
-        <div class="hint">自动计算睡了多久</div>
+        <div class="hint">忘记点睡着也能补记</div>
       </button>
     </div>
 
@@ -774,6 +805,42 @@ textarea{
   </div>
 </div>
 
+<!-- 补记睡眠弹窗 -->
+<div class="modal-mask" id="sleepBackfillModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>补记睡眠</h2>
+    <p class="modal-desc">刚刚忘记点「睡着了」也没关系，选择宝宝大概几点睡的。</p>
+
+    <div class="sleep-quick-grid">
+      <button class="sleep-quick" onclick="setBackfillMinutes(30, event)">30分钟前</button>
+      <button class="sleep-quick" onclick="setBackfillMinutes(60, event)">1小时前</button>
+      <button class="sleep-quick" onclick="setBackfillMinutes(90, event)">1小时30分钟前</button>
+      <button class="sleep-quick" onclick="setBackfillMinutes(120, event)">2小时前</button>
+    </div>
+
+    <div class="time-row">
+      <div>
+        <label class="form-label">睡着时间</label>
+        <input class="input" id="backfillStartTime" type="time" />
+      </div>
+      <div>
+        <label class="form-label">醒来时间</label>
+        <input class="input" id="backfillEndTime" type="time" />
+      </div>
+    </div>
+
+    <div class="setting-note">
+      例如：宝宝10:00睡着，11:18醒来，就把睡着时间改成10:00，醒来时间默认11:18即可。
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeSleepBackfill()">取消</button>
+      <button class="modal-btn confirm" onclick="saveBackfillSleep()">保存睡眠</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast">已保存</div>
 
 <script>
@@ -795,6 +862,7 @@ if(!settings.amounts || !Array.isArray(settings.amounts) || settings.amounts.len
 }
 
 let selectedAmount = settings.amounts.includes(120) ? 120 : (settings.amounts[0] || 120);
+let backfillEndDate = null;
 
 function pad(n){ return String(n).padStart(2,"0"); }
 
@@ -819,6 +887,18 @@ function minuteText(min){
   const m = min % 60;
   return m ? `${h}小时${m}分钟` : `${h}小时`;
 }
+
+function toTimeInputValue(date){
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function dateWithTime(baseDate, timeValue){
+  const [hours, minutes] = timeValue.split(":").map(Number);
+  const d = new Date(baseDate);
+  d.setHours(hours, minutes, 0, 0);
+  return d;
+}
+
 
 function save(){
   localStorage.setItem(RECORD_KEY, JSON.stringify(records));
@@ -1045,13 +1125,21 @@ function startSleep(){
 
 function wakeUp(){
   if(!sleepStart){
-    const ok = confirm("还没有记录睡觉开始时间。是否按30分钟前开始睡来补记？");
-    if(!ok) return;
-    sleepStart = new Date(Date.now() - 30*60000).toISOString();
+    openSleepBackfill();
+    return;
   }
 
   const end = new Date();
   const start = new Date(sleepStart);
+  saveSleepRecord(start, end, true);
+}
+
+function saveSleepRecord(start, end, clearActiveSleep){
+  if(end <= start){
+    alert("醒来时间要晚于睡着时间");
+    return;
+  }
+
   const duration = Math.max(1, Math.round((end - start) / 60000));
 
   records.push({
@@ -1062,11 +1150,68 @@ function wakeUp(){
     duration
   });
 
-  localStorage.removeItem(SLEEP_KEY);
-  sleepStart = null;
+  if(clearActiveSleep){
+    localStorage.removeItem(SLEEP_KEY);
+    sleepStart = null;
+  }
+
   save();
   render();
-  toast("已记录睡醒");
+  toast("已记录睡眠");
+}
+
+function openSleepBackfill(){
+  backfillEndDate = new Date();
+  const defaultStart = new Date(backfillEndDate.getTime() - 60*60000);
+
+  document.getElementById("backfillStartTime").value = toTimeInputValue(defaultStart);
+  document.getElementById("backfillEndTime").value = toTimeInputValue(backfillEndDate);
+
+  document.querySelectorAll(".sleep-quick").forEach(btn=>btn.classList.remove("selected"));
+  document.getElementById("sleepBackfillModal").style.display = "flex";
+}
+
+function closeSleepBackfill(){
+  document.getElementById("sleepBackfillModal").style.display = "none";
+}
+
+function setBackfillMinutes(minutes, event){
+  if(!backfillEndDate) backfillEndDate = new Date();
+
+  const start = new Date(backfillEndDate.getTime() - minutes*60000);
+  document.getElementById("backfillStartTime").value = toTimeInputValue(start);
+  document.getElementById("backfillEndTime").value = toTimeInputValue(backfillEndDate);
+
+  document.querySelectorAll(".sleep-quick").forEach(btn=>btn.classList.remove("selected"));
+  if(event && event.currentTarget) event.currentTarget.classList.add("selected");
+}
+
+function saveBackfillSleep(){
+  const startValue = document.getElementById("backfillStartTime").value;
+  const endValue = document.getElementById("backfillEndTime").value;
+
+  if(!startValue || !endValue){
+    alert("请选择睡着时间和醒来时间");
+    return;
+  }
+
+  const base = backfillEndDate || new Date();
+  let start = dateWithTime(base, startValue);
+  let end = dateWithTime(base, endValue);
+
+  // 处理跨零点睡眠，比如23:30睡，00:40醒
+  if(end <= start){
+    end.setDate(end.getDate() + 1);
+  }
+
+  const duration = Math.round((end - start) / 60000);
+  if(duration <= 0 || duration > 18*60){
+    alert("睡眠时长不太合理，请检查时间");
+    return;
+  }
+
+  saveSleepRecord(start, end, false);
+  closeSleepBackfill();
 }
 
 function deleteRecord(id){
@@ -1221,7 +1366,7 @@ function saveSettings(){
 function exportBackup(){
   const backup = {
     app:"baby-care-record",
-    version:"4.1",
+    version:"4.2",
     exportTime:new Date().toISOString(),
     settings,
     records,
